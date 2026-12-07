@@ -84,6 +84,8 @@ async function loadTargetCurrencies(rows: ApiRevision[]): Promise<Map<string, st
       .eq("metrica", "Target Price")
       .in("empresa", tickers)
       .in("pdf_id", pdfIds)
+      // Sem ordem fixa, a paginação repete/perde linhas e some a moeda do target.
+      .order("id", { ascending: true })
       .range(from, to)
   );
   return buildTargetCcyLookup(metrics);
@@ -139,7 +141,12 @@ export async function GET(req: Request) {
       if (tipos.length > 0) q = q.in("event_type", tipos);
       if (ticker) q = q.eq("ticker", ticker);
       if (fonte) q = q.eq("fonte", fonte);
-      return q.order("event_date", { ascending: false }).range(from, to);
+      // Desempate fixo: sem ele, linhas do mesmo dia mudam de página.
+      return q
+        .order("event_date", { ascending: false })
+        .order("ticker", { ascending: true })
+        .order("pdf_id", { ascending: false })
+        .range(from, to);
     });
 
     const ccyLookup = await loadTargetCurrencies(data);
