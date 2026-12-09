@@ -217,7 +217,7 @@ export default function DashboardPage() {
               href="#mudancas-recentes"
               className="text-xs text-ink/60 hover:text-brand underline-offset-4 hover:underline transition"
             >
-              ↓ Mudanças recentes
+              ↓ Stock Guide
             </a>
             {hasFilters && (
               <button

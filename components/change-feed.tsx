@@ -208,8 +208,12 @@ export function ChangeFeed({ sectionId, portfolioTickers = [] }: ChangeFeedProps
   return (
     <>
       <section id={sectionId} className="rounded-lg border border-line bg-surface-soft p-4 space-y-3">
-        <div className="text-[10px] uppercase tracking-[0.18em] text-ink/50 font-medium">
-          MUDANÇAS RECENTES
+        {/* Título em destaque da seção. */}
+        <div className="flex items-baseline gap-3 border-l-4 border-brand pl-3">
+          <h2 className="font-display text-2xl font-semibold text-navy">Stock Guide</h2>
+          <span className="text-[10px] uppercase tracking-[0.18em] text-ink/50 font-medium">
+            Mudanças recentes
+          </span>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="w-full md:w-[340px] md:shrink-0">

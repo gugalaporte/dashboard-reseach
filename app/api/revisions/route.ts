@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabase } from "@/lib/supabase";
 import { fetchAllRows } from "@/lib/supabase-page";
+import { isTrackedTicker } from "@/lib/b3-ticker";
 import {
   applyRevisionCurrency,
   buildTargetCcyLookup,
@@ -131,7 +132,7 @@ export async function GET(req: Request) {
 
     // Pagina o período inteiro. Um .limit(500) sem order deixava o Bradesco
     // ocupar o lote e o "Todas" perdia eventos novos dos outros bancos.
-    const data = await fetchAllRows<ApiRevision>((from, to) => {
+    const fetched = await fetchAllRows<ApiRevision>((from, to) => {
       let q = supabase
         .from("v_revisions")
         .select(baseSelect)
@@ -149,6 +150,8 @@ export async function GET(req: Request) {
         .range(from, to);
     });
 
+    // A base só guarda ticker B3. Novos guides ainda trazem ADR/estrangeira.
+    const data = fetched.filter((r) => isTrackedTicker(r.ticker));
     const ccyLookup = await loadTargetCurrencies(data);
     const rows = data
       .map((r) => applyRevisionCurrency(r, ccyLookup))
