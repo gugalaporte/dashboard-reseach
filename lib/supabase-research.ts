@@ -1,5 +1,6 @@
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { noStoreFetch } from "./supabase-fetch";
 
 let client: SupabaseClient | null = null;
 
@@ -22,6 +23,9 @@ export function getResearchSupabase(): SupabaseClient {
     );
   }
 
-  client = createClient(url, key, { auth: { persistSession: false } });
+  client = createClient(url, key, {
+    auth: { persistSession: false },
+    global: { fetch: noStoreFetch },
+  });
   return client;
 }
