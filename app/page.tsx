@@ -39,7 +39,7 @@ import { AppHeader } from "@/components/app-header";
 
 // Empresas da carteira do usuario.
 const PORTFOLIO_TICKERS = [
-  "PETR4", "SLCE3", "VBBR3", "GOAU3", "DXCO3", "GOAU4", "SUZB3", "VALE3",
+  "PETR4", "SLCE3", "VBBR3", "GOAU3", "GOAU4", "SUZB3", "VALE3",
   "POSI3", "RAPT3", "LOGG3", "LREN3", "POMO3", "AZUL", "RAPT4", "ALOS3",
   "POMO4", "MRVE3", "BRBI11", "ITUB4", "PSSA3", "ITUB3", "INBR32", "CMIG4",
   "EQTL3", "AXIA3", "ENGI11", "AXIA7", "VIVT3", "AXIA6",

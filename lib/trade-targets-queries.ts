@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getDailyBars, latestBar } from "./market-history";
+import { parseNavDate } from "./fund-quota";
 import { ALLOWED_TICKERS } from "./queries";
 import { getAssetSupabase, hasAssetServiceKey } from "./supabase-asset";
 import { getResearchSupabase } from "./supabase-research";
@@ -109,16 +110,6 @@ function isoDaysAgo(days: number): string {
   const m = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   return `${y}-${m}-${day}`;
-}
-
-/** valdate do PL vem como MM/DD/YYYY. */
-function parseNavDate(raw: string): string | null {
-  const m = raw.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!m) return null;
-  const month = Number(m[1]);
-  const day = Number(m[2]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  return `${m[3]}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 async function loadLatestNav(desks: string[]): Promise<Map<string, number>> {

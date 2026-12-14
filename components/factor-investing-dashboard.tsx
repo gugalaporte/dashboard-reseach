@@ -34,6 +34,7 @@ import {
   FactorScoreCell,
 } from "@/components/factor-cell-tip";
 import { FactorMobileList } from "@/components/factor-mobile-list";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { empresaHref } from "@/lib/empresa";
 import { scoreRanks } from "@/lib/factor-display";
@@ -473,16 +474,26 @@ export function FactorInvestingDashboard() {
                 ND/EBITDA ignore bancos/financeiras
               </p>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 text-[11px] uppercase tracking-[0.08em] shrink-0"
-              disabled={loading || shown.length === 0 || savingPdf}
-              onClick={() => void savePdf()}
-            >
-              {savingPdf ? "Salvando…" : "Salvar PDF"}
-            </Button>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                asChild
+                variant="outline"
+                size="sm"
+                className="h-8 text-[11px] uppercase tracking-[0.08em]"
+              >
+                <Link href="/factors/carteira">Carteira Top 20</Link>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 text-[11px] uppercase tracking-[0.08em]"
+                disabled={loading || shown.length === 0 || savingPdf}
+                onClick={() => void savePdf()}
+              >
+                {savingPdf ? "Salvando…" : "Salvar PDF"}
+              </Button>
+            </div>
           </div>
 
           <FactorMobileList

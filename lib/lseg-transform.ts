@@ -26,6 +26,8 @@ export type LsegDailySnapshotRow = {
   ric: string;
   as_of_date: string | null;
   last_price: number | null;
+  /** Fechamento. Tem prioridade sobre last_price (que fica nulo em parte do histórico). */
+  price_close?: number | null;
   price_target: number | null;
   rating_label: string | null;
   upside_pct: number | null;
