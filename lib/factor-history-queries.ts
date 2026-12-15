@@ -2,7 +2,14 @@ import "server-only";
 
 import { getResearchSupabase, hasResearchServiceKey } from "./supabase-research";
 import { fetchAllRows } from "./supabase-page";
-import { loadForward, loadSnapshots } from "./factor-queries";
+import {
+  loadAnnualRevenue,
+  loadForward,
+  loadSnapshotPrices,
+  loadSnapshotsOnDates,
+} from "./factor-queries";
+import { shiftIsoDate } from "./iso-date";
+import { lastCompletedYear } from "./revenue-cagr";
 import { buildFactorInputs } from "./factor-build";
 import {
   DEFAULT_ELIGIBILITY,
@@ -25,7 +32,8 @@ import {
   type PricePoint,
   type ReturnsResult,
 } from "./factor-returns";
-import type { LsegCompanyRow, LsegHistoricalSeriesRow } from "./lseg-transform";
+import { computeDailyQuota, type FundSimResult } from "./factor-fund-sim";
+import type { LsegCompanyRow } from "./lseg-transform";
 
 export const CYCLE_START = "2026-04-01";
 export const TOP_N = 20;
@@ -41,6 +49,8 @@ export type PortfolioHistory = {
   /** Datas sem dados suficientes para montar a carteira. */
   skipped: { date: string; eligible: number }[];
   returns: ReturnsResult;
+  /** Cota diária do fundo simulado (rebalance semanal). */
+  fund: FundSimResult;
 };
 
 type Db = ReturnType<typeof getResearchSupabase>;
@@ -72,34 +82,25 @@ export async function loadPortfolioHistory(
   }
   const db = getResearchSupabase();
 
-  // Estimativas podem ter sido publicadas antes do início do ciclo: pega 30 dias antes.
-  const forwardSince = new Date(`${from}T00:00:00Z`);
-  forwardSince.setUTCDate(forwardSince.getUTCDate() - 30);
+  // 1) Preços leves → calendário e cota diária.
+  // 2) Métricas completas só nas datas de rebalance (não o histórico inteiro).
+  const forwardSince = shiftIsoDate(from, -30);
+  const minYear = lastCompletedYear(from) - 3;
 
-  const [companies, snapshots, forward, historical, ibovSeries] = await Promise.all([
-    fetchAllRows<LsegCompanyRow>((a, b) =>
-      db
-        .from("companies")
-        .select("ticker,ric,sector,name,gics_industry,updated_at,in_portfolio")
-        .order("ric")
-        .range(a, b)
-    ),
-    loadSnapshots(db, from),
-    loadForward(db, forwardSince.toISOString().slice(0, 10)),
-    fetchAllRows<LsegHistoricalSeriesRow>((a, b) =>
-      db
-        .from("historical_series")
-        .select("ric,as_of_date,period_type,period_year,revenue")
-        .eq("period_type", "ANNUAL")
-        .not("revenue", "is", null)
-        .order("ric")
-        .order("period_year")
-        .range(a, b)
-    ),
-    loadIbovSeries(db, from),
-  ]);
+  const companies = await fetchAllRows<LsegCompanyRow>((a, b) =>
+    db
+      .from("companies")
+      .select("ticker,ric,sector,name,gics_industry,updated_at,in_portfolio")
+      .order("ric")
+      .range(a, b)
+  );
+  const priceRows = await loadSnapshotPrices(db, from);
+  const dates = rebalanceDates(priceRows.map((s) => s.as_of_date ?? "").filter(Boolean));
+  const snapshots = await loadSnapshotsOnDates(db, dates);
+  const forward = await loadForward(db, forwardSince);
+  const historical = await loadAnnualRevenue(db, minYear);
+  const ibovSeries = await loadIbovSeries(db, from);
 
-  const dates = rebalanceDates(snapshots.map((s) => s.as_of_date ?? "").filter(Boolean));
   const weights = weightsFromPct(DEFAULT_WEIGHT_PCT);
 
   const days: DayRanking[] = dates.map((date) => {
@@ -126,24 +127,30 @@ export async function loadPortfolioHistory(
 
   const weeks = buildPortfolioWeeks(valid, n);
 
-  // Preço de cada papel = fechamento do snapshot (mesma regra de lseg-series).
   const priceByRic = new Map<string, PricePoint[]>();
-  for (const s of snapshots) {
+  for (const s of priceRows) {
     const px = s.price_close ?? s.last_price;
     if (px == null || !s.as_of_date) continue;
     const list = priceByRic.get(s.ric) ?? [];
     list.push({ date: s.as_of_date, price: Number(px) });
     priceByRic.set(s.ric, list);
   }
-  const returns = computeReturns(
-    weeks,
-    (ric, date) => priceOnOrBefore(priceByRic.get(ric), date),
-    (date) => priceOnOrBefore(ibovSeries, date)
-  );
+  const priceOf = (ric: string, date: string) =>
+    priceOnOrBefore(priceByRic.get(ric), date);
+  const ibovOf = (date: string) => priceOnOrBefore(ibovSeries, date);
+
+  const returns = computeReturns(weeks, priceOf, ibovOf);
+
+  const tradingDates =
+    ibovSeries.length > 0
+      ? ibovSeries.map((p) => p.date)
+      : [...new Set([...priceByRic.values()].flatMap((s) => s.map((p) => p.date)))].sort();
+
+  const fund = computeDailyQuota(weeks, tradingDates, priceOf, ibovOf);
 
   const tickers = summarizeTickers(weeks).map((t) => ({
     ...t,
     returnPct: returns.byTicker[t.ticker] ?? null,
   }));
-  return { from, topN: n, weeks, tickers, skipped, returns };
+  return { from, topN: n, weeks, tickers, skipped, returns, fund };
 }

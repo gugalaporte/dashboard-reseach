@@ -11,6 +11,7 @@ import {
 } from "@/components/factor-portfolio-tables";
 import { FundCard } from "@/components/factor-fund-card";
 import type { ReturnsResult } from "@/lib/factor-returns";
+import type { FundSimResult } from "@/lib/factor-fund-sim";
 import { empresaHref } from "@/lib/empresa";
 import { formatDateShort } from "@/lib/format";
 import type { PortfolioWeek, TickerStat } from "@/lib/factor-history";
@@ -22,9 +23,25 @@ type History = {
   tickers: TickerStat[];
   skipped: { date: string; eligible: number }[];
   returns: ReturnsResult;
+  fund: FundSimResult;
 };
 
-function Card({ label, value, hint }: { label: string; value: number | null; hint?: string }) {
+const QUOTA = new Intl.NumberFormat("pt-BR", {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+function Card({
+  label,
+  value,
+  hint,
+  children,
+}: {
+  label: string;
+  value: number | null;
+  hint?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <div className="border border-line bg-white px-4 py-3">
       <div className="text-[10px] uppercase tracking-[0.14em] text-ink/50">{label}</div>
@@ -32,6 +49,7 @@ function Card({ label, value, hint }: { label: string; value: number | null; hin
         <Pct value={value} />
       </div>
       {hint && <div className="text-[11px] text-ink/45 mt-0.5">{hint}</div>}
+      {children}
     </div>
   );
 }
@@ -53,9 +71,10 @@ export function FactorTopPortfolio() {
   const first = data?.weeks[0];
   const last = data?.weeks.at(-1);
   const cycleStart = data ? formatDateShort(data.from) : "";
-  const cum = data?.returns.cumulative.at(-1);
-  const portTotal = cum ? (cum.portfolio - 1) * 100 : null;
-  const ibovTotal = cum?.ibov != null ? (cum.ibov - 1) * 100 : null;
+  const fund = data?.fund;
+  const lastQuota = fund?.series.at(-1);
+  const portTotal = fund?.returnPct ?? null;
+  const ibovTotal = fund?.ibovReturnPct ?? null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -83,9 +102,10 @@ export function FactorTopPortfolio() {
         {data && first && last && (
           <>
             <p className="text-xs text-ink/55 leading-relaxed">
-              Pedido: desde {cycleStart}. Há dados completos a partir de{" "}
-              <b>{formatDateShort(first.date)}</b> ({data.weeks.length} datas). Cada data usa só o
-              que existia até ela, com os pesos padrão (30/30/30/10) e só papéis elegíveis.
+              Simulação de fundo desde {cycleStart}. Cota inicial{" "}
+              {QUOTA.format(fund?.initialQuota ?? 1)}, variação diária com peso igual. Rebalance
+              semanal nas {data.weeks.length} datas com ranking completo (a partir de{" "}
+              <b>{formatDateShort(first.date)}</b>), com o que entra e sai do Top {data.topN}.
               {data.skipped.length > 0 && (
                 <>
                   {" "}
@@ -101,18 +121,26 @@ export function FactorTopPortfolio() {
 
             <section className="space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <Card
-                  label={`Carteira Top ${data.topN}`}
-                  value={portTotal}
-                  hint={`${formatDateShort(first.date)} a ${formatDateShort(last.date)}`}
-                />
+                <Card label={`Carteira Top ${data.topN}`} value={portTotal}>
+                  {fund && lastQuota && (
+                    <div className="text-[11px] text-ink/45 mt-0.5 space-y-0.5">
+                      <div>
+                        Cota {QUOTA.format(fund.initialQuota)} → {QUOTA.format(lastQuota.quota)}
+                      </div>
+                      <div>
+                        {formatDateShort(fund.series[0].date)} a{" "}
+                        {formatDateShort(lastQuota.date)}
+                      </div>
+                    </div>
+                  )}
+                </Card>
                 <FundCard from={data.from} portfolioPct={portTotal} />
-                <Card label="Ibovespa" value={ibovTotal} hint="mesmo período" />
+                <Card label="Ibovespa" value={ibovTotal} hint="mesmo calendário diário" />
               </div>
               <p className="text-[11px] text-ink/45">
-                Retorno de preço, peso igual, sem dividendos e sem custos de negociação. Cada
-                carteira é mantida até a próxima data. O fundo usa a variação da cota (já líquida
-                de taxas e custos), da 1ª data a partir do início do ciclo até a mais recente.
+                Fundo simulado: retorno de preço, peso igual, sem dividendos e sem custos. A cota
+                muda todo pregão; a composição só muda no rebalance semanal. O Mauritsstad usa a
+                cota real (já líquida de taxas), da 1ª data do ciclo até a mais recente.
               </p>
             </section>
 

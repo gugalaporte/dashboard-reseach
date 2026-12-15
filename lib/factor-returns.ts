@@ -34,7 +34,9 @@ export type ReturnsResult = {
   byTicker: Record<string, number>;
 };
 
-function change(p0: number | null, p1: number | null): number | null {
+export type PriceLookup = (ric: string, date: string) => number | null;
+
+export function change(p0: number | null, p1: number | null): number | null {
   if (p0 == null || p1 == null || p0 <= 0 || p1 <= 0) return null;
   return p1 / p0 - 1;
 }
