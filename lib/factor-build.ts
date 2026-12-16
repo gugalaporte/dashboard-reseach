@@ -164,6 +164,7 @@ export function buildFactorInputs(
       analystCount: analystCount(snap),
       revenueCagr: cagrByRic.get(snap.ric) ?? null,
       inPortfolio: Boolean(company?.in_portfolio),
+      inIbovespa: Boolean(company?.ibovespa),
     });
   }
   return inputs;

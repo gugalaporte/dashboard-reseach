@@ -35,7 +35,7 @@ import {
 import { computeDailyQuota, type FundSimResult } from "./factor-fund-sim";
 import type { LsegCompanyRow } from "./lseg-transform";
 
-export const CYCLE_START = "2026-04-01";
+export const CYCLE_START = "2026-01-01";
 export const TOP_N = 20;
 /** Mínimo de papéis elegíveis para a data valer como rebalanceamento. */
 export const MIN_UNIVERSE = 30;
@@ -90,7 +90,7 @@ export async function loadPortfolioHistory(
   const companies = await fetchAllRows<LsegCompanyRow>((a, b) =>
     db
       .from("companies")
-      .select("ticker,ric,sector,name,gics_industry,updated_at,in_portfolio")
+      .select("ticker,ric,sector,name,gics_industry,updated_at,in_portfolio,ibovespa")
       .order("ric")
       .range(a, b)
   );

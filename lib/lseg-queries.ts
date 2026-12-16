@@ -38,7 +38,7 @@ export async function loadLsegRaw(opts?: LoadOpts): Promise<LsegRaw> {
   const tickers = ALLOWED_TICKERS as unknown as string[];
 
   const companiesSelect =
-    "ticker,ric,sector,name,gics_industry,updated_at,in_portfolio" as const;
+    "ticker,ric,sector,name,gics_industry,updated_at,in_portfolio,ibovespa" as const;
 
   // Só o pregão recente: a tabela ficou grande com o histórico da Top 20.
   const companies = await fetchAllRows<LsegCompanyRow>((from, to) => {

@@ -203,7 +203,7 @@ async function loadCompanies(db: ResearchDb) {
   return fetchAllRows<LsegCompanyRow>((from, to) =>
     db
       .from("companies")
-      .select("ticker,ric,sector,name,gics_industry,updated_at,in_portfolio")
+      .select("ticker,ric,sector,name,gics_industry,updated_at,in_portfolio,ibovespa")
       .order("ric")
       .range(from, to)
   );

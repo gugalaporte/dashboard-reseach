@@ -39,6 +39,7 @@ function base(partial: Partial<FactorInput> & Pick<FactorInput, "ticker" | "ric"
     analystCount: 8,
     revenueCagr: 10,
     inPortfolio: false,
+    inIbovespa: false,
     roicEbit: null,
     roicTaxRate: null,
     roicEquity: null,

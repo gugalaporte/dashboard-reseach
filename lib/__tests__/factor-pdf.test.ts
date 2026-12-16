@@ -23,6 +23,7 @@ function row(partial: Partial<FactorRow> & Pick<FactorRow, "ticker">): FactorRow
     factorClass: "A",
     eligible: true,
     inPortfolio: false,
+    inIbovespa: false,
     breakdown: [],
     raw: {} as FactorRow["raw"],
     ...partial,

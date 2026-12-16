@@ -109,6 +109,7 @@ export function FactorInvestingDashboard() {
   const [classFilter, setClassFilter] = React.useState<FactorClass | "all">("all");
   const [onlyEligible, setOnlyEligible] = React.useState(true);
   const [onlyPortfolio, setOnlyPortfolio] = React.useState(false);
+  const [onlyIbovespa, setOnlyIbovespa] = React.useState(false);
   const [minVol, setMinVol] = React.useState("");
   const [volEdited, setVolEdited] = React.useState(false);
   const customVol = React.useRef(false);
@@ -181,6 +182,7 @@ export function FactorInvestingDashboard() {
       );
     }
     if (onlyPortfolio) list = list.filter((r) => r.inPortfolio);
+    if (onlyIbovespa) list = list.filter((r) => r.inIbovespa);
     if (setor) {
       list = list.filter(
         (r) => sectorForFilter(r.ticker, r.sector, sectorSource) === setor
@@ -191,7 +193,7 @@ export function FactorInvestingDashboard() {
       data.eligibility,
       weightsFromPct(data.weights)
     );
-  }, [data, onlyEligible, onlyPortfolio, setor, sectorSource]);
+  }, [data, onlyEligible, onlyPortfolio, onlyIbovespa, setor, sectorSource]);
 
   const listed = React.useMemo(() => {
     if (classFilter === "all") return scored;
@@ -269,6 +271,7 @@ export function FactorInvestingDashboard() {
     classFilter !== "all" ||
     !onlyEligible ||
     onlyPortfolio ||
+    onlyIbovespa ||
     volEdited ||
     maxNd !== String(DEFAULT_ELIGIBILITY.maxNetDebtEbitda) ||
     weightInputs.quality !== String(DEFAULT_WEIGHT_PCT.quality) ||
@@ -282,6 +285,7 @@ export function FactorInvestingDashboard() {
     setClassFilter("all");
     setOnlyEligible(true);
     setOnlyPortfolio(false);
+    setOnlyIbovespa(false);
     customVol.current = false;
     setVolEdited(false);
     setMinVol("");
@@ -381,6 +385,12 @@ export function FactorInvestingDashboard() {
               active={onlyPortfolio}
               onClick={() => setOnlyPortfolio((v) => !v)}
               label="Em carteira"
+              className="flex-1 sm:flex-none"
+            />
+            <TogglePill
+              active={onlyIbovespa}
+              onClick={() => setOnlyIbovespa((v) => !v)}
+              label="Ibovespa"
               className="flex-1 sm:flex-none"
             />
           </div>

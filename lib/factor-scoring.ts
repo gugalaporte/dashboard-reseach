@@ -134,6 +134,8 @@ export type FactorInput = {
   revenueCagr: number | null;
   /** Flag companies.in_portfolio (carteira Finacap). */
   inPortfolio: boolean;
+  /** Flag companies.ibovespa (componente do índice). */
+  inIbovespa: boolean;
 };
 
 export type FactorId = "quality" | "value" | "momentum" | "carry" | "liquidity";
@@ -197,6 +199,7 @@ export type FactorRow = {
   eligible: boolean;
   ineligibleReason?: string;
   inPortfolio: boolean;
+  inIbovespa: boolean;
   breakdown: MetricBreakdown[];
   raw: FactorInput;
 };
@@ -491,6 +494,7 @@ export function scoreFactors(
         eligible: false,
         ineligibleReason: elig.reason,
         inPortfolio: Boolean(row.inPortfolio),
+        inIbovespa: Boolean(row.inIbovespa),
         breakdown: [],
         raw: row,
       };
@@ -563,6 +567,7 @@ export function scoreFactors(
       eligible: enoughFactors,
       ineligibleReason: enoughFactors ? undefined : FEW_FACTORS_REASON,
       inPortfolio: Boolean(row.inPortfolio),
+      inIbovespa: Boolean(row.inIbovespa),
       breakdown,
       raw: row,
     };

@@ -20,6 +20,8 @@ export type LsegCompanyRow = {
   gics_industry: string | null;
   updated_at: string | null;
   in_portfolio?: boolean | null;
+  /** true = componente do Ibovespa. */
+  ibovespa?: boolean | null;
 };
 
 export type LsegDailySnapshotRow = {
