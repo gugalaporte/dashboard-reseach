@@ -177,7 +177,7 @@ export function FactorInvestingDashboard() {
     if (onlyEligible) {
       list = list.filter(
         (r) =>
-          (r.eligible || r.inPortfolio) &&
+          (r.eligible || r.inPortfolio || r.inIbovespa) &&
           r.ineligibleReason !== FEW_FACTORS_REASON
       );
     }

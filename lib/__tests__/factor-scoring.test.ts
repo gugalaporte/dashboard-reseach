@@ -205,6 +205,56 @@ describe("scoreFactors", () => {
     expect(rows[0]!.eligible).toBe(false);
   });
 
+  it("componente do Ibovespa não cai por volume abaixo do mínimo", () => {
+    const rows = scoreFactors(
+      [
+        base({
+          ticker: "ABEV3",
+          ric: "ABEV3.SA",
+          sector: "Consumer",
+          dayVolume: 100,
+          inIbovespa: true,
+        }),
+      ],
+      { minDayVolume: 1_000_000, maxNetDebtEbitda: 8 }
+    );
+    expect(rows[0]!.eligible).toBe(true);
+  });
+
+  it("componente do Ibovespa não cai por ND/EBITDA alto", () => {
+    const rows = scoreFactors(
+      [
+        base({
+          ticker: "EMBR3",
+          ric: "EMBR3.SA",
+          sector: "Industrial",
+          netDebtEbitda: 20,
+          dayVolume: 1_000_000,
+          inIbovespa: true,
+        }),
+      ],
+      { minDayVolume: 20_000, maxNetDebtEbitda: 8 }
+    );
+    expect(rows[0]!.eligible).toBe(true);
+  });
+
+  it("fora do Ibovespa ainda cai por ND/EBITDA alto", () => {
+    const rows = scoreFactors(
+      [
+        base({
+          ticker: "XYZ3",
+          ric: "XYZ3.SA",
+          sector: "Industrial",
+          netDebtEbitda: 20,
+          dayVolume: 1_000_000,
+          inIbovespa: false,
+        }),
+      ],
+      { minDayVolume: 20_000, maxNetDebtEbitda: 8 }
+    );
+    expect(rows[0]!.eligible).toBe(false);
+  });
+
   it("não corta banco por ND/EBITDA alto", () => {
     const rows = scoreFactors(
       [

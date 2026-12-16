@@ -236,8 +236,9 @@ export function isEligible(
   cfg: FactorEligibility
 ): { ok: boolean; reason?: string } {
   const vol = row.dayVolume;
-  // Carteira Finacap sempre passa no volume — o piso não as descarta.
-  if (!row.inPortfolio && (vol == null || vol < cfg.minDayVolume)) {
+  // Carteira Finacap e Ibovespa sempre passam no volume — o piso não as descarta.
+  const skipVol = row.inPortfolio || row.inIbovespa;
+  if (!skipVol && (vol == null || vol < cfg.minDayVolume)) {
     return { ok: false, reason: `Volume < ${cfg.minDayVolume}` };
   }
   const analysts = row.analystCount ?? 0;
@@ -245,7 +246,8 @@ export function isEligible(
     return { ok: false, reason: "Sem cobertura de analistas" };
   }
   // Bancos/financeiras: ND/EBITDA não é comparável — não corta elegibilidade.
-  if (!isLeverageExemptSector(row.sector)) {
+  // Ibovespa também ignora o teto de ND/EBITDA (sempre permanece na tela).
+  if (!row.inIbovespa && !isLeverageExemptSector(row.sector)) {
     const nd = row.netDebtEbitda;
     if (nd != null && nd > cfg.maxNetDebtEbitda) {
       return { ok: false, reason: `Dívida/EBITDA > ${cfg.maxNetDebtEbitda}` };
